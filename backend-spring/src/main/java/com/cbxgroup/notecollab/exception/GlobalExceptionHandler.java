@@ -129,6 +129,48 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Gère les ResourceNotFoundException (ressource non trouvée).
+     * 
+     * RÉPONSE :
+     * {
+     *   "timestamp": "2024-10-04T15:30:00",
+     *   "status": 404,
+     *   "error": "Note non trouvée avec l'ID : 123"
+     * }
+     */
+    @ExceptionHandler(ResourceNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ResponseEntity<Map<String, Object>> handleResourceNotFound(ResourceNotFoundException ex) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("timestamp", LocalDateTime.now());
+        response.put("status", HttpStatus.NOT_FOUND.value());
+        response.put("error", ex.getMessage());
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    /**
+     * Gère les ForbiddenException (accès non autorisé).
+     * 
+     * RÉPONSE :
+     * {
+     *   "timestamp": "2024-10-04T15:30:00",
+     *   "status": 403,
+     *   "error": "Vous n'êtes pas autorisé à accéder à cette note"
+     * }
+     */
+    @ExceptionHandler(ForbiddenException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ResponseEntity<Map<String, Object>> handleForbidden(ForbiddenException ex) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("timestamp", LocalDateTime.now());
+        response.put("status", HttpStatus.FORBIDDEN.value());
+        response.put("error", ex.getMessage());
+
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+    }
+
+    /**
      * Gère toutes les autres exceptions non prévues.
      * 
      * RÉPONSE :
