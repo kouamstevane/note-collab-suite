@@ -5,10 +5,15 @@ import com.cbxgroup.notecollab.dto.NoteDto;
 import com.cbxgroup.notecollab.dto.UpdateNoteDto;
 import com.cbxgroup.notecollab.entity.Note;
 import com.cbxgroup.notecollab.entity.User;
+import com.cbxgroup.notecollab.entity.Visibility;
 import com.cbxgroup.notecollab.exception.ForbiddenException;
 import com.cbxgroup.notecollab.exception.ResourceNotFoundException;
 import com.cbxgroup.notecollab.repository.NoteRepository;
+import com.cbxgroup.notecollab.specification.NoteSpecification;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -98,7 +103,7 @@ public class NoteService {
     }
 
     /**
-     * Récupère toutes les notes de l'utilisateur authentifié.
+     * Récupère toutes les notes de l'utilisateur authentifié (simple, sans pagination).
      * 
      * SÉCURITÉ :
      * ✅ Pas de vérification nécessaire car on filtre par propriétaire
@@ -115,6 +120,95 @@ public class NoteService {
         return notes.stream()
                 .map(this::convertToDto)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Recherche et filtre les notes avec pagination.
+     * 
+     * FONCTIONNALITÉS :
+     * - Recherche par query (dans le titre)
+     * - Filtrage par tag
+     * - Filtrage par visibilité
+     * - Pagination et tri
+     * 
+     * CONSTRUCTION DYNAMIQUE DE LA REQUÊTE :
+     * On utilise les Specifications JPA pour composer dynamiquement la requête.
+     * Seuls les filtres fournis sont appliqués.
+     * 
+     * EXEMPLE D'UTILISATION :
+     * 1. Sans filtre : getAllNotes(null, null, null, pageable, user)
+     *    → Retourne toutes les notes de l'utilisateur
+     * 
+     * 2. Avec query : getAllNotes("Java", null, null, pageable, user)
+     *    → Notes contenant "Java" dans le titre
+     * 
+     * 3. Avec tag : getAllNotes(null, "Tutorial", null, pageable, user)
+     *    → Notes ayant le tag "Tutorial"
+     * 
+     * 4. Combiné : getAllNotes("Java", "Tutorial", "PRIVATE", pageable, user)
+     *    → Notes avec "Java" dans le titre ET tag "Tutorial" ET visibilité PRIVATE
+     * 
+     * SÉCURITÉ :
+     * ✅ Filtre TOUJOURS par propriétaire (hasOwner est obligatoire)
+     * 
+     * PAGINATION :
+     * - Page : Numéro de page (0-indexed)
+     * - Size : Nombre d'éléments par page
+     * - Sort : Tri (ex: "createdAt,desc")
+     * 
+     * RÉPONSE :
+     * Page<NoteDto> contient :
+     * - content : Liste des notes de la page actuelle
+     * - totalElements : Nombre total d'éléments
+     * - totalPages : Nombre total de pages
+     * - number : Numéro de la page actuelle
+     * - size : Taille de la page
+     * 
+     * @param query Recherche dans le titre (optionnel)
+     * @param tag Filtre par tag label (optionnel)
+     * @param visibility Filtre par visibilité (optionnel)
+     * @param pageable Configuration de pagination et tri
+     * @param currentUser L'utilisateur authentifié
+     * @return Page de notes correspondant aux critères
+     */
+    @Transactional(readOnly = true)
+    public Page<NoteDto> getAllNotes(
+            String query,
+            String tag,
+            Visibility visibility,
+            Pageable pageable,
+            User currentUser
+    ) {
+        // CONSTRUCTION DYNAMIQUE DE LA REQUÊTE
+        
+        // 1. Filtre obligatoire : propriétaire
+        // Garantit que l'utilisateur ne voit QUE ses notes
+        Specification<Note> spec = Specification.where(NoteSpecification.hasOwner(currentUser));
+
+        // 2. Ajout des filtres optionnels
+        
+        // Si query fourni : recherche dans le titre
+        if (query != null && !query.trim().isEmpty()) {
+            spec = spec.and(NoteSpecification.titleContains(query));
+        }
+
+        // Si tag fourni : filtre par tag
+        if (tag != null && !tag.trim().isEmpty()) {
+            spec = spec.and(NoteSpecification.hasTag(tag));
+        }
+
+        // Si visibility fourni : filtre par visibilité
+        if (visibility != null) {
+            spec = spec.and(NoteSpecification.hasVisibility(visibility));
+        }
+
+        // 3. EXÉCUTION DE LA REQUÊTE avec pagination
+        // findAll(Specification, Pageable) retourne une Page<Note>
+        Page<Note> notePage = noteRepository.findAll(spec, pageable);
+
+        // 4. CONVERSION EN DTO
+        // map() transforme chaque Note en NoteDto
+        return notePage.map(this::convertToDto);
     }
 
     /**

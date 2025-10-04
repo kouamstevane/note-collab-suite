@@ -3,6 +3,7 @@ package com.cbxgroup.notecollab.repository;
 import com.cbxgroup.notecollab.entity.Note;
 import com.cbxgroup.notecollab.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -11,9 +12,13 @@ import java.util.Optional;
 /**
  * Repository pour l'entité Note.
  * Spring Data JPA génère automatiquement les implémentations.
+ * 
+ * JpaSpecificationExecutor :
+ * - Ajoute le support des Specifications pour les requêtes dynamiques
+ * - Fournit findAll(Specification, Pageable) pour la pagination
  */
 @Repository
-public interface NoteRepository extends JpaRepository<Note, Long> {
+public interface NoteRepository extends JpaRepository<Note, Long>, JpaSpecificationExecutor<Note> {
 
     /**
      * Récupère toutes les notes d'un utilisateur spécifique.

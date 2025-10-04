@@ -4,6 +4,7 @@ import com.cbxgroup.notecollab.dto.CreateNoteDto;
 import com.cbxgroup.notecollab.dto.NoteDto;
 import com.cbxgroup.notecollab.dto.UpdateNoteDto;
 import com.cbxgroup.notecollab.entity.User;
+import com.cbxgroup.notecollab.entity.Visibility;
 import com.cbxgroup.notecollab.service.NoteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -15,12 +16,14 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * Contrôleur REST pour la gestion des notes.
@@ -107,48 +110,115 @@ public class NoteController {
     }
 
     /**
-     * Récupère toutes les notes de l'utilisateur authentifié.
+     * Récupère toutes les notes de l'utilisateur authentifié avec recherche, filtrage et pagination.
      * 
-     * EXEMPLE DE REQUÊTE :
-     * GET /api/v1/notes
-     * Authorization: Bearer eyJhbGci...
+     * EXEMPLES DE REQUÊTES :
+     * 
+     * 1. Sans paramètres (toutes les notes, page 1, 20 par page) :
+     *    GET /api/v1/notes
+     * 
+     * 2. Avec pagination personnalisée :
+     *    GET /api/v1/notes?page=0&size=5&sort=createdAt,desc
+     * 
+     * 3. Recherche dans le titre :
+     *    GET /api/v1/notes?query=Java
+     * 
+     * 4. Filtrage par tag :
+     *    GET /api/v1/notes?tag=Tutorial
+     * 
+     * 5. Filtrage par visibilité :
+     *    GET /api/v1/notes?visibility=PRIVATE
+     * 
+     * 6. Combiné :
+     *    GET /api/v1/notes?query=Spring&tag=Java&page=0&size=10
+     * 
+     * PARAMÈTRES DE PAGINATION :
+     * - page : Numéro de page (0-indexed, défaut : 0)
+     * - size : Nombre d'éléments par page (défaut : 20)
+     * - sort : Tri (format : "champ,direction", ex: "createdAt,desc")
+     * 
+     * PARAMÈTRES DE REQUÊTE (RequestParam) :
+     * @RequestParam accepte les paramètres GET dans l'URL :
+     * - ?query=valeur → String query
+     * - ?tag=valeur → String tag
+     * - ?visibility=PRIVATE → Visibility visibility
+     * 
+     * required = false : Le paramètre est optionnel
+     * Si absent, la valeur est null
+     * 
+     * OBJET PAGEABLE :
+     * Spring injecte automatiquement un objet Pageable à partir des paramètres :
+     * - page, size, sort de l'URL
+     * - @PageableDefault définit les valeurs par défaut
      * 
      * RÉPONSE (200 OK) :
-     * [
-     *   {
-     *     "id": 1,
-     *     "title": "Ma première note",
-     *     "contentMd": "...",
-     *     "visibility": "PRIVATE",
-     *     "ownerEmail": "user@example.com",
-     *     "createdAt": "2024-10-04T15:30:00",
-     *     "updatedAt": "2024-10-04T15:30:00"
+     * {
+     *   "content": [
+     *     {
+     *       "id": 1,
+     *       "title": "Ma première note",
+     *       ...
+     *     },
+     *     ...
+     *   ],
+     *   "pageable": {
+     *     "pageNumber": 0,
+     *     "pageSize": 20,
+     *     "sort": { ... }
      *   },
-     *   ...
-     * ]
+     *   "totalElements": 42,
+     *   "totalPages": 3,
+     *   "last": false,
+     *   "first": true,
+     *   "number": 0,
+     *   "size": 20,
+     *   "numberOfElements": 20,
+     *   "empty": false
+     * }
      * 
+     * @param query Recherche dans le titre (optionnel)
+     * @param tag Filtre par tag label (optionnel)
+     * @param visibility Filtre par visibilité (optionnel)
+     * @param pageable Configuration de pagination (page, size, sort)
      * @param currentUser L'utilisateur authentifié
-     * @return Liste des notes de l'utilisateur
+     * @return Page de notes
      */
     @GetMapping
     @Operation(
-        summary = "Récupérer toutes mes notes",
-        description = "Retourne toutes les notes de l'utilisateur authentifié, triées par date de création"
+        summary = "Récupérer toutes mes notes avec recherche et pagination",
+        description = "Retourne les notes de l'utilisateur authentifié avec support de la recherche, filtrage et pagination"
     )
     @ApiResponses(value = {
         @ApiResponse(
             responseCode = "200",
-            description = "Liste des notes récupérée avec succès"
+            description = "Page de notes récupérée avec succès"
         ),
         @ApiResponse(
             responseCode = "401",
             description = "Non authentifié"
         )
     })
-    public ResponseEntity<List<NoteDto>> getAllMyNotes(
-            @Parameter(hidden = true) @AuthenticationPrincipal User currentUser
+    public ResponseEntity<Page<NoteDto>> getAllNotes(
+            @RequestParam(required = false) 
+            @Parameter(description = "Recherche dans le titre") 
+            String query,
+            
+            @RequestParam(required = false) 
+            @Parameter(description = "Filtre par tag label") 
+            String tag,
+            
+            @RequestParam(required = false) 
+            @Parameter(description = "Filtre par visibilité (PRIVATE, SHARED, PUBLIC)") 
+            Visibility visibility,
+            
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
+            @Parameter(hidden = true)
+            Pageable pageable,
+            
+            @Parameter(hidden = true) 
+            @AuthenticationPrincipal User currentUser
     ) {
-        List<NoteDto> notes = noteService.getAllMyNotes(currentUser);
+        Page<NoteDto> notes = noteService.getAllNotes(query, tag, visibility, pageable, currentUser);
         return ResponseEntity.ok(notes);
     }
 
