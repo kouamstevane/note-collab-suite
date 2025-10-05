@@ -17,6 +17,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfigurationSource;
 
 /**
  * Configuration de la sécurité Spring Security.
@@ -56,6 +57,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthFilter;
     private final UserDetailsService userDetailsService;
+    private final CorsConfigurationSource corsConfigurationSource;
 
     /**
      * Configure la chaîne de filtres de sécurité.
@@ -89,6 +91,10 @@ public class SecurityConfig {
         http
                 // Désactive CSRF (sécurisé pour API REST stateless)
                 .csrf(AbstractHttpConfigurer::disable)
+                
+                // Active CORS avec la configuration définie dans CorsConfig
+                // Permet à React (localhost:3000) de communiquer avec l'API (localhost:8080)
+                .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 
                 // Configuration des autorisations
                 .authorizeHttpRequests(auth -> auth
