@@ -49,6 +49,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- H2 Database - Base de données en mémoire pour les tests -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Lombok - Réduction du code boilerplate -->
         <dependency>
             <groupId>org.projectlombok</groupId>
