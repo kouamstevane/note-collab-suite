@@ -108,6 +108,46 @@ class NotesService {
   }
 
   /**
+   * Récupère toutes les notes partagées avec l'utilisateur authentifié
+   * 
+   * @returns Liste des notes partagées avec moi
+   */
+  async getSharedWithMeNotes(): Promise<Note[]> {
+    const response = await api.get<Note[]>('/v1/notes/shared-with-me');
+    return response.data;
+  }
+
+  /**
+   * Récupère la liste des utilisateurs avec qui une note est partagée
+   * 
+   * @param noteId - ID de la note
+   * @returns Liste des emails
+   */
+  async getSharedUsers(noteId: number): Promise<string[]> {
+    const response = await api.get<string[]>(`/v1/notes/${noteId}/shared-users`);
+    return response.data;
+  }
+
+  /**
+   * Récupère le lien public d'une note (s'il existe)
+   * 
+   * @param noteId - ID de la note
+   * @returns URL du lien public ou null
+   */
+  async getPublicLink(noteId: number): Promise<{ url: string } | null> {
+    try {
+      const response = await api.get<{ url: string }>(`/v1/notes/${noteId}/public-link`);
+      return response.data;
+    } catch (error: any) {
+      // 404 signifie qu'il n'y a pas de lien public
+      if (error.response?.status === 404) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  /**
    * Partage une note avec un utilisateur
    * 
    * @param noteId - ID de la note
@@ -133,6 +173,27 @@ class NotesService {
       `/v1/notes/${noteId}/public-link`
     );
     return response.data;
+  }
+
+  /**
+   * Révoque le partage d'une note avec un utilisateur
+   * 
+   * @param noteId - ID de la note
+   * @param email - Email de l'utilisateur dont révoquer l'accès
+   */
+  async revokeShare(noteId: number, email: string): Promise<void> {
+    await api.delete(`/v1/notes/${noteId}/share`, {
+      data: { email }
+    });
+  }
+
+  /**
+   * Révoque le lien public d'une note
+   * 
+   * @param noteId - ID de la note
+   */
+  async revokePublicLink(noteId: number): Promise<void> {
+    await api.delete(`/v1/notes/${noteId}/public-link`);
   }
 }
 

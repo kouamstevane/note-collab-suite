@@ -78,7 +78,7 @@ export const router = createBrowserRouter([
     ],
   },
   {
-    path: '/p/:url_token',
+    path: '/p/:urlToken',
     element: <PublicNoteViewPage />,
   },
 

@@ -31,7 +31,9 @@ const NotesListPage = () => {
 
   // État local
   const [notes, setLocalNotes] = useState<Note[]>([]);
+  const [sharedWithMeNotes, setSharedWithMeNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingShared, setLoadingShared] = useState(true);
   const [searchQuery, setSearchQuery] = useState(searchParams.get('query') || '');
   const [visibilityFilter, setVisibilityFilter] = useState<VisibilityFilter>(
     (searchParams.get('visibility') as VisibilityFilter) || 'ALL'
@@ -76,6 +78,23 @@ const NotesListPage = () => {
   }, [searchQuery, visibilityFilter, currentPage, setNotes]);
 
   /**
+   * Récupère les notes partagées avec moi
+   */
+  const fetchSharedWithMeNotes = useCallback(async () => {
+    setLoadingShared(true);
+    try {
+      const sharedNotes = await notesService.getSharedWithMeNotes();
+      setSharedWithMeNotes(sharedNotes);
+    } catch (error: any) {
+      console.error('Error fetching shared notes:', error);
+      toast.error('Erreur lors du chargement des notes partagées');
+      setSharedWithMeNotes([]);
+    } finally {
+      setLoadingShared(false);
+    }
+  }, []);
+
+  /**
    * Met à jour les paramètres URL quand les filtres changent
    */
   useEffect(() => {
@@ -93,7 +112,8 @@ const NotesListPage = () => {
    */
   useEffect(() => {
     fetchNotes();
-  }, [fetchNotes]);
+    fetchSharedWithMeNotes();
+  }, [fetchNotes, fetchSharedWithMeNotes]);
 
   /**
    * Gestion des actions
@@ -128,6 +148,64 @@ const NotesListPage = () => {
 
   return (
     <div className="space-y-6">
+      {/* Notes partagées avec moi */}
+      {!loadingShared && sharedWithMeNotes.length > 0 && (
+        <>
+          <div className="flex items-center space-x-2">
+            <Users className="h-6 w-6 text-blue-600" />
+            <h2 className="text-2xl font-bold text-gray-900">
+              Notes partagées avec moi ({sharedWithMeNotes.length})
+            </h2>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {sharedWithMeNotes.map((note) => (
+              <Card
+                key={note.id}
+                className="hover:shadow-lg transition-shadow cursor-pointer border-blue-200 bg-blue-50/30"
+                onClick={() => handleEditNote(note.id)}
+              >
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between">
+                    <CardTitle className="text-lg line-clamp-2">
+                      {note.title}
+                    </CardTitle>
+                    <Badge variant="secondary" className="ml-2 flex-shrink-0 bg-blue-100 text-blue-700">
+                      <Users className="h-3 w-3 mr-1" />
+                      Partagée
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-gray-600 mt-1">
+                    Par {note.ownerEmail}
+                  </p>
+                </CardHeader>
+                <CardContent>
+                  <CardDescription className="line-clamp-3 mb-4">
+                    {note.contentMd || 'Aucun contenu'}
+                  </CardDescription>
+                  <div className="flex items-center justify-between text-sm text-gray-500">
+                    <span>
+                      {new Date(note.updatedAt).toLocaleDateString('fr-FR')}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleEditNote(note.id);
+                      }}
+                    >
+                      <Edit3 className="h-4 w-4 mr-1" />
+                      Voir
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </>
+      )}
+
       {/* Header Section */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

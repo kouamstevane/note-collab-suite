@@ -6,7 +6,7 @@ import { notesService } from '../services/notes.service';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { ArrowLeft, Save, Eye, Edit3, Loader2 } from 'lucide-react';
+import { ArrowLeft, Save, Eye, Edit3, Loader2, Share2, Copy, Trash2 } from 'lucide-react';
 
 const NoteEditPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -20,6 +20,10 @@ const NoteEditPage = () => {
   const [saving, setSaving] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [visibility, setVisibility] = useState<'PRIVATE' | 'SHARED' | 'PUBLIC'>('PRIVATE');
+  const [shareEmail, setShareEmail] = useState('');
+  const [publicLink, setPublicLink] = useState('');
+  const [sharing, setSharing] = useState(false);
+  const [sharedWith, setSharedWith] = useState<string[]>([]); // Liste des emails partagés
   const isEdit = !!id && id !== 'new';
   const noteId = isEdit ? parseInt(id) : null;
 
@@ -41,6 +45,24 @@ const NoteEditPage = () => {
       setTitle(noteData.title);
       setContentMd(noteData.contentMd);
       setVisibility(noteData.visibility);
+
+      // Charger les utilisateurs partagés
+      try {
+        const sharedUsers = await notesService.getSharedUsers(noteId!);
+        setSharedWith(sharedUsers);
+      } catch (error) {
+        console.error('Erreur lors du chargement des utilisateurs partagés:', error);
+      }
+
+      // Charger le lien public s'il existe
+      try {
+        const linkData = await notesService.getPublicLink(noteId!);
+        if (linkData) {
+          setPublicLink(linkData.url);
+        }
+      } catch (error) {
+        console.error('Erreur lors du chargement du lien public:', error);
+      }
     } catch (error: any) {
       console.error('Erreur lors du chargement de la note:', error);
       toast.error('Erreur lors du chargement de la note');
@@ -117,6 +139,119 @@ const NoteEditPage = () => {
     navigate('/notes');
   };
 
+  /**
+   * Partage la note avec un utilisateur
+   */
+  const handleShareNote = async () => {
+    if (!shareEmail.trim()) {
+      toast.error('Veuillez saisir une adresse email');
+      return;
+    }
+
+    if (!isEdit || !noteId) {
+      toast.error('Vous devez d\'abord sauvegarder la note');
+      return;
+    }
+
+    setSharing(true);
+    try {
+      await notesService.shareNote(noteId, shareEmail.trim(), 'READ');
+      toast.success(`Note partagée avec ${shareEmail}`);
+      // Ajouter l'email à la liste des partages
+      setSharedWith(prev => [...prev, shareEmail.trim()]);
+      setShareEmail('');
+    } catch (error: any) {
+      console.error('Erreur lors du partage:', error);
+      console.error('Détails de l\'erreur:', error.response?.data);
+      
+      // Message d'erreur plus détaillé
+      const errorMessage = error.response?.data?.message 
+        || error.response?.data?.error
+        || error.message
+        || 'Erreur lors du partage de la note';
+      
+      toast.error(errorMessage);
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  /**
+   * Révoque un partage avec un utilisateur
+   */
+  const handleRevokeShare = async (email: string) => {
+    if (!isEdit || !noteId) return;
+
+    setSharing(true);
+    try {
+      await notesService.revokeShare(noteId, email);
+      toast.success(`Partage révoqué avec ${email}`);
+      // Retirer l'email de la liste
+      setSharedWith(prev => prev.filter(e => e !== email));
+    } catch (error: any) {
+      console.error('Erreur lors de la révocation:', error);
+      toast.error('Erreur lors de la révocation du partage');
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  /**
+   * Génère un lien public pour la note
+   */
+  const handleGeneratePublicLink = async () => {
+    if (!isEdit || !noteId) {
+      toast.error('Vous devez d\'abord sauvegarder la note');
+      return;
+    }
+
+    setSharing(true);
+    try {
+      const result = await notesService.generatePublicLink(noteId);
+      setPublicLink(result.url);
+      toast.success('Lien public généré avec succès');
+    } catch (error: any) {
+      console.error('Erreur lors de la génération du lien public:', error);
+      toast.error('Erreur lors de la génération du lien public');
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  /**
+   * Copie le lien public dans le presse-papiers
+   */
+  const handleCopyPublicLink = async () => {
+    try {
+      await navigator.clipboard.writeText(publicLink);
+      toast.success('Lien copié dans le presse-papiers');
+    } catch (error) {
+      toast.error('Erreur lors de la copie du lien');
+    }
+  };
+
+  /**
+   * Révoque le lien public
+   */
+  const handleRevokePublicLink = async () => {
+    if (!isEdit || !noteId) {
+      toast.error('Vous devez d\'abord sauvegarder la note');
+      return;
+    }
+
+    setSharing(true);
+    try {
+      await notesService.revokePublicLink(noteId);
+      setPublicLink('');
+      toast.success('Lien public révoqué');
+    } catch (error: any) {
+      console.error('Erreur lors de la révocation du lien public:', error);
+      toast.error('Erreur lors de la révocation du lien public');
+    } finally {
+      setSharing(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -191,7 +326,7 @@ const NoteEditPage = () => {
         <CardContent>
           <div className="p-4">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-medium"></h3>
+              <h3 className="text-lg font-medium">Contenu de la note</h3>
               <Button variant="outline" size="sm" onClick={() => setShowPreview(!showPreview)}>
                 {showPreview ? (
                   <>
@@ -244,6 +379,129 @@ const NoteEditPage = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Section de partage */}
+      {isEdit && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <Share2 className="h-5 w-5" />
+              <span>Partage de la note</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Partage avec utilisateur */}
+            <div>
+              <h4 className="text-sm font-medium mb-3">Partager avec un utilisateur</h4>
+              <div className="flex space-x-2">
+                <Input
+                  type="email"
+                  placeholder="Adresse email..."
+                  value={shareEmail}
+                  onChange={(e) => setShareEmail(e.target.value)}
+                  disabled={sharing}
+                  className="flex-1"
+                />
+                <Button
+                  onClick={handleShareNote}
+                  disabled={sharing || !shareEmail.trim()}
+                  className="px-4"
+                >
+                  {sharing ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Share2 className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+              <p className="text-sm text-gray-500 mt-1">
+                L'utilisateur recevra un accès en lecture seule à cette note.
+              </p>
+
+              {/* Liste des utilisateurs avec qui la note est partagée */}
+              {sharedWith.length > 0 && (
+                <div className="mt-4 space-y-2">
+                  <h5 className="text-sm font-medium text-gray-700">
+                    Partagée avec ({sharedWith.length}) :
+                  </h5>
+                  {sharedWith.map((email) => (
+                    <div
+                      key={email}
+                      className="flex items-center justify-between p-2 bg-blue-50 border border-blue-200 rounded-md"
+                    >
+                      <span className="text-sm text-gray-700">{email}</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRevokeShare(email)}
+                        disabled={sharing}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Lien public */}
+            <div>
+              <h4 className="text-sm font-medium mb-3">Lien public</h4>
+              {publicLink ? (
+                <div className="space-y-3">
+                  <div className="flex items-center space-x-2 p-3 bg-gray-50 rounded-md">
+                    <Input
+                      value={publicLink}
+                      readOnly
+                      className="flex-1 font-mono text-sm"
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleCopyPublicLink}
+                      className="px-3"
+                    >
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleRevokePublicLink}
+                      disabled={sharing}
+                      className="px-3 text-red-600 hover:text-red-700"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <p className="text-sm text-gray-500">
+                    Toute personne disposant de ce lien pourra consulter cette note sans authentification.
+                  </p>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between p-3 border-2 border-dashed border-gray-300 rounded-md">
+                  <p className="text-sm text-gray-500">
+                    Aucun lien public généré pour cette note.
+                  </p>
+                  <Button
+                    onClick={handleGeneratePublicLink}
+                    disabled={sharing}
+                    variant="outline"
+                    className="ml-4"
+                  >
+                    {sharing ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : (
+                      <Share2 className="h-4 w-4 mr-2" />
+                    )}
+                    Générer un lien public
+                  </Button>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Actions */}
       <div className="flex justify-end space-x-4">
