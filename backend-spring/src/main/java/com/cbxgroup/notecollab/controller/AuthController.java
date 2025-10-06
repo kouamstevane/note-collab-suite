@@ -3,6 +3,8 @@ package com.cbxgroup.notecollab.controller;
 import com.cbxgroup.notecollab.dto.AuthResponseDto;
 import com.cbxgroup.notecollab.dto.LoginRequestDto;
 import com.cbxgroup.notecollab.dto.RegisterRequestDto;
+import com.cbxgroup.notecollab.dto.UserDto;
+import com.cbxgroup.notecollab.entity.User;
 import com.cbxgroup.notecollab.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -14,6 +16,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -22,10 +25,11 @@ import org.springframework.web.bind.annotation.*;
  * ENDPOINTS :
  * - POST /api/v1/auth/register : Inscription d'un nouvel utilisateur
  * - POST /api/v1/auth/login    : Connexion d'un utilisateur existant
+ * - GET  /api/v1/auth/me       : Récupère le profil de l'utilisateur connecté
  * 
  * SÉCURITÉ :
- * Ces endpoints sont PUBLICS (configurés dans SecurityConfig).
- * Pas besoin de JWT pour y accéder.
+ * - /register et /login sont PUBLICS (configurés dans SecurityConfig)
+ * - /me nécessite un token JWT valide
  */
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -140,5 +144,58 @@ public class AuthController {
     public ResponseEntity<AuthResponseDto> login(@Valid @RequestBody LoginRequestDto request) {
         AuthResponseDto response = authService.login(request);
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Endpoint pour récupérer le profil de l'utilisateur connecté.
+     * 
+     * UTILISATION :
+     * GET /api/v1/auth/me
+     * Authorization: Bearer {token}
+     * 
+     * RÉPONSE (200 OK) :
+     * {
+     *   "id": 1,
+     *   "username": "user@example.com",
+     *   "email": "user@example.com",
+     *   "createdAt": "2025-10-06T05:52:21"
+     * }
+     * 
+     * SÉCURITÉ :
+     * Cet endpoint nécessite un token JWT valide.
+     * L'utilisateur est automatiquement extrait du token via Spring Security.
+     * 
+     * @param authentication L'objet d'authentification injecté par Spring Security
+     * @return Les informations de l'utilisateur connecté
+     */
+    @GetMapping("/me")
+    @Operation(
+        summary = "Récupère le profil de l'utilisateur connecté",
+        description = "Retourne les informations de l'utilisateur authentifié via le token JWT"
+    )
+    @ApiResponses(value = {
+        @ApiResponse(
+            responseCode = "200",
+            description = "Profil récupéré avec succès",
+            content = @Content(schema = @Schema(implementation = UserDto.class))
+        ),
+        @ApiResponse(
+            responseCode = "401",
+            description = "Token manquant ou invalide"
+        )
+    })
+    public ResponseEntity<UserDto> getCurrentUser(Authentication authentication) {
+        // Spring Security injecte automatiquement l'utilisateur authentifié
+        User user = (User) authentication.getPrincipal();
+        
+        // Construire le DTO à partir de l'entité User
+        UserDto userDto = UserDto.builder()
+                .id(user.getId())
+                .username(user.getEmail()) // Utilise l'email comme username
+                .email(user.getEmail())
+                .createdAt(user.getCreatedAt())
+                .build();
+        
+        return ResponseEntity.ok(userDto);
     }
 }

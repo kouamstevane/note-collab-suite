@@ -26,21 +26,23 @@ export interface RegisterData {
 export interface Note {
   id: number;
   title: string;
-  content: string;
-  userId: number;
+  contentMd: string;
+  ownerEmail: string;
+  visibility: 'PRIVATE' | 'SHARED' | 'PUBLIC';
   createdAt: string;
   updatedAt: string;
+  // Deprecated - utiliser visibility à la place
   shared?: boolean;
 }
 
 export interface CreateNoteDto {
   title: string;
-  content: string;
+  contentMd: string;
 }
 
 export interface UpdateNoteDto {
   title?: string;
-  content?: string;
+  contentMd?: string;
 }
 
 // Types pour les collaborations

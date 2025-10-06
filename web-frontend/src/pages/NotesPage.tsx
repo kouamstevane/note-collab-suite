@@ -67,7 +67,7 @@ const NotesPage = () => {
             >
               <h3>{note.title}</h3>
               <p style={{ color: '#666', fontSize: '0.9rem' }}>
-                {note.content.substring(0, 100)}...
+                {note.contentMd.substring(0, 100)}...
               </p>
               <small style={{ color: '#999' }}>
                 {new Date(note.updatedAt).toLocaleDateString()}
