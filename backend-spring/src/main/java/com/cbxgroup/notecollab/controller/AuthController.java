@@ -50,8 +50,12 @@ public class AuthController {
      * RÉPONSE (201 Created) :
      * {
      *   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-     *   "email": "user@example.com",
-     *   "message": "Inscription réussie ! Bienvenue user@example.com"
+     *   "user": {
+     *     "id": 1,
+     *     "username": "user@example.com",
+     *     "email": "user@example.com",
+     *     "createdAt": "2025-10-06T05:52:21"
+     *   }
      * }
      * 
      * VALIDATION :
@@ -98,8 +102,12 @@ public class AuthController {
      * RÉPONSE (200 OK) :
      * {
      *   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-     *   "email": "user@example.com",
-     *   "message": "Connexion réussie ! Bon retour user@example.com"
+     *   "user": {
+     *     "id": 1,
+     *     "username": "user@example.com",
+     *     "email": "user@example.com",
+     *     "createdAt": "2025-10-06T05:52:21"
+     *   }
      * }
      * 
      * ERREURS POSSIBLES :

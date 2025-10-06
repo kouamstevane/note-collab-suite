@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
  * 
  * CONTENU :
  * - Le token JWT que le client doit stocker et envoyer dans les prochaines requêtes
- * - L'email de l'utilisateur connecté (pratique pour l'UI)
+ * - Les informations de l'utilisateur connecté
  * 
  * UTILISATION CÔTÉ CLIENT :
  * 1. Le client reçoit cette réponse après register/login
@@ -34,13 +34,7 @@ public class AuthResponseDto {
     private String token;
 
     /**
-     * Email de l'utilisateur authentifié.
-     * Utile pour afficher "Connecté en tant que user@example.com" dans l'UI.
+     * Informations de l'utilisateur authentifié
      */
-    private String email;
-
-    /**
-     * Message optionnel (succès, bienvenue, etc.)
-     */
-    private String message;
+    private UserDto user;
 }

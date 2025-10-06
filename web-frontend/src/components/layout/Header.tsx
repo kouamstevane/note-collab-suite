@@ -1,6 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../../context/useStore';
 import { toast } from 'react-toastify';
+import { Button } from '../ui/button';
+import { NotebookPen, LogOut, User, FileText } from 'lucide-react';
 
 const Header = () => {
   const navigate = useNavigate();
@@ -13,67 +15,48 @@ const Header = () => {
   };
 
   return (
-    <header style={{
-      backgroundColor: '#2c3e50',
-      color: 'white',
-      padding: '1rem 2rem',
-      display: 'flex',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-    }}>
-      {/* Logo et titre */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <Link to="/notes" style={{ color: 'white', textDecoration: 'none', fontSize: '1.5rem' }}>
-          🗒️ <strong>Notes Collab</strong>
-        </Link>
-      </div>
-
-      {/* Navigation */}
-      <nav style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
-        <Link 
-          to="/notes" 
-          style={{ 
-            color: 'white', 
-            textDecoration: 'none',
-            padding: '0.5rem 1rem',
-            borderRadius: '4px',
-            transition: 'background-color 0.2s'
-          }}
-        >
-          📝 Mes Notes
-        </Link>
-
-        {/* Info utilisateur */}
-        <div style={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: '1rem',
-          borderLeft: '1px solid #34495e',
-          paddingLeft: '1rem'
-        }}>
-          <span style={{ color: '#ecf0f1' }}>
-            👤 {user?.username || 'Utilisateur'}
-          </span>
-          
-          <button 
-            onClick={handleLogout}
-            style={{
-              backgroundColor: '#e74c3c',
-              color: 'white',
-              border: 'none',
-              padding: '0.5rem 1rem',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              transition: 'background-color 0.2s'
-            }}
-            onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#c0392b'}
-            onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#e74c3c'}
+    <header className="bg-slate-800 text-white shadow-lg">
+      <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+        {/* Logo et titre */}
+        <div className="flex items-center space-x-4">
+          <Link
+            to="/notes"
+            className="text-xl font-bold text-white hover:text-blue-300 transition-colors flex items-center space-x-2"
           >
-            🚪 Déconnexion
-          </button>
+            <NotebookPen className="h-8 w-8" />
+            <span>Notes Collab</span>
+          </Link>
         </div>
-      </nav>
+
+        {/* Navigation */}
+        <nav className="flex items-center space-x-6">
+          <Link
+            to="/notes"
+            className="text-white hover:text-blue-300 transition-colors flex items-center space-x-1"
+          >
+            <FileText className="h-4 w-4" />
+            <span>Mes Notes</span>
+          </Link>
+
+          {/* Info utilisateur */}
+          <div className="flex items-center space-x-4 border-l border-slate-600 pl-4">
+            <div className="text-sm text-slate-300 flex items-center space-x-1">
+              <User className="h-4 w-4" />
+              <span>{user?.username || 'Utilisateur'}</span>
+            </div>
+
+            <Button
+              onClick={handleLogout}
+              variant="destructive"
+              size="sm"
+              className="bg-red-600 hover:bg-red-700"
+            >
+              <LogOut className="h-4 w-4 mr-1" />
+              Déconnexion
+            </Button>
+          </div>
+        </nav>
+      </div>
     </header>
   );
 };

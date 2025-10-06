@@ -7,6 +7,7 @@ interface AppState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
+  isLoading: boolean;
   
   // Notes
   notes: Note[];
@@ -15,8 +16,10 @@ interface AppState {
   // Actions Auth
   setUser: (user: User | null) => void;
   setToken: (token: string | null) => void;
+  setLoading: (loading: boolean) => void;
   login: (user: User, token: string) => void;
   logout: () => void;
+  initializeAuth: () => Promise<void>;
   
   // Actions Notes
   setNotes: (notes: Note[]) => void;
@@ -32,6 +35,7 @@ export const useStore = create<AppState>((set) => ({
   user: null,
   token: localStorage.getItem('token'),
   isAuthenticated: !!localStorage.getItem('token'),
+  isLoading: false,
   notes: [],
   selectedNote: null,
   
@@ -46,6 +50,8 @@ export const useStore = create<AppState>((set) => ({
     }
     set({ token, isAuthenticated: !!token });
   },
+  
+  setLoading: (loading) => set({ isLoading: loading }),
   
   login: (user, token) => {
     localStorage.setItem('token', token);
@@ -65,6 +71,32 @@ export const useStore = create<AppState>((set) => ({
       notes: [],
       selectedNote: null 
     });
+  },
+  
+  /**
+   * Initialise l'authentification au démarrage de l'app
+   * Récupère les données utilisateur si un token existe
+   */
+  initializeAuth: async () => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      set({ isAuthenticated: false, user: null });
+      return;
+    }
+
+    set({ isLoading: true });
+    try {
+      // Importer dynamiquement pour éviter les dépendances circulaires
+      const { authService } = await import('../services/auth.service');
+      const user = await authService.getCurrentUser();
+      set({ user, isAuthenticated: true, token });
+    } catch (error) {
+      // Token invalide ou expiré
+      localStorage.removeItem('token');
+      set({ user: null, token: null, isAuthenticated: false });
+    } finally {
+      set({ isLoading: false });
+    }
   },
   
   // Actions Notes

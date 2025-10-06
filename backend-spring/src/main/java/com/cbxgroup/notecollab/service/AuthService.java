@@ -3,6 +3,7 @@ package com.cbxgroup.notecollab.service;
 import com.cbxgroup.notecollab.dto.AuthResponseDto;
 import com.cbxgroup.notecollab.dto.LoginRequestDto;
 import com.cbxgroup.notecollab.dto.RegisterRequestDto;
+import com.cbxgroup.notecollab.dto.UserDto;
 import com.cbxgroup.notecollab.entity.User;
 import com.cbxgroup.notecollab.repository.UserRepository;
 import com.cbxgroup.notecollab.security.JwtService;
@@ -75,10 +76,16 @@ public class AuthService {
         String jwtToken = jwtService.generateToken(savedUser);
 
         // 6. CONSTRUCTION DE LA RÉPONSE
+        UserDto userDto = UserDto.builder()
+                .id(savedUser.getId())
+                .username(savedUser.getEmail()) // Utilise l'email comme username
+                .email(savedUser.getEmail())
+                .createdAt(savedUser.getCreatedAt())
+                .build();
+
         return AuthResponseDto.builder()
                 .token(jwtToken)
-                .email(savedUser.getEmail())
-                .message("Inscription réussie ! Bienvenue " + savedUser.getEmail())
+                .user(userDto)
                 .build();
     }
 
@@ -123,10 +130,16 @@ public class AuthService {
         String jwtToken = jwtService.generateToken(user);
 
         // 5. CONSTRUCTION DE LA RÉPONSE
+        UserDto userDto = UserDto.builder()
+                .id(user.getId())
+                .username(user.getEmail()) // Utilise l'email comme username
+                .email(user.getEmail())
+                .createdAt(user.getCreatedAt())
+                .build();
+
         return AuthResponseDto.builder()
                 .token(jwtToken)
-                .email(user.getEmail())
-                .message("Connexion réussie ! Bon retour " + user.getEmail())
+                .user(userDto)
                 .build();
     }
 }
