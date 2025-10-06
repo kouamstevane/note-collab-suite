@@ -3,15 +3,24 @@ import { useStore } from '../../context/useStore';
 import { toast } from 'react-toastify';
 import { Button } from '../ui/button';
 import { NotebookPen, LogOut, User, FileText } from 'lucide-react';
+import ConfirmationDialog from '../ui/confirmation-dialog';
+import { useState } from 'react';
 
 const Header = () => {
   const navigate = useNavigate();
   const { user, logout } = useStore();
 
-  const handleLogout = () => {
+  const [showLogoutDialog, setShowLogoutDialog] = useState(false);
+
+  const handleLogoutClick = () => {
+    setShowLogoutDialog(true);
+  };
+
+  const handleLogoutConfirm = () => {
     logout();
     toast.info('Déconnexion réussie');
     navigate('/login');
+    setShowLogoutDialog(false);
   };
 
   return (
@@ -46,7 +55,7 @@ const Header = () => {
             </div>
 
             <Button
-              onClick={handleLogout}
+              onClick={handleLogoutClick}
               variant="destructive"
               size="sm"
               className="bg-red-600 hover:bg-red-700"
@@ -57,6 +66,17 @@ const Header = () => {
           </div>
         </nav>
       </div>
+
+      <ConfirmationDialog
+        isOpen={showLogoutDialog}
+        onClose={() => setShowLogoutDialog(false)}
+        onConfirm={handleLogoutConfirm}
+        title="Confirmer la déconnexion"
+        description="Êtes-vous sûr de vouloir vous déconnecter ? Vous perdrez l'accès à vos notes actuelles."
+        confirmText="Se déconnecter"
+        cancelText="Annuler"
+        variant="destructive"
+      />
     </header>
   );
 };

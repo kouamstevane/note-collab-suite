@@ -50,16 +50,12 @@ const NotesListPage = () => {
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3">
+        {/* <div className="flex flex-col sm:flex-row gap-3"> */}
           <Button onClick={handleCreateNote} className="bg-blue-600 hover:bg-blue-700">
             <Plus className="h-4 w-4 mr-2" />
             Nouvelle Note
           </Button>
-          <Button variant="outline" onClick={handleLogout}>
-            <LogOut className="h-4 w-4 mr-2" />
-            Déconnexion
-          </Button>
-        </div>
+        {/* </div> */}
       </div>
 
       {/* Notes Grid */}
