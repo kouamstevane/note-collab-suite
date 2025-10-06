@@ -1,56 +1,91 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
 import { useStore } from '../context/useStore';
 
-// Pages - À créer dans /pages
+// Layout
+import MainLayout from '../components/layout/MainLayout.tsx';
+
+// Pages publiques (sans layout)
+import HomePage from '../pages/HomePage.tsx';
 import LoginPage from '../pages/LoginPage.tsx';
 import RegisterPage from '../pages/RegisterPage.tsx';
-import NotesPage from '../pages/NotesPage.tsx';
-import HomePage from '../pages/HomePage.tsx';
+import PublicNoteViewPage from '../pages/PublicNoteViewPage.tsx';
 
-// Composant pour protéger les routes privées
-const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
+// Pages privées (avec layout)
+import NotesListPage from '../pages/NotesListPage.tsx';
+import NoteEditPage from '../pages/NoteEditPage.tsx';
+
+/**
+ * PrivateRoute - Protège les routes qui nécessitent une authentification
+ * Utilise Outlet pour permettre les routes imbriquées
+ */
+const PrivateRoute = () => {
   const isAuthenticated = useStore((state) => state.isAuthenticated);
   
-  return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />;
+  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
 };
 
-// Composant pour rediriger les utilisateurs connectés
-const PublicRoute = ({ children }: { children: React.ReactNode }) => {
+/**
+ * PublicRoute - Redirige les utilisateurs connectés vers /notes
+ * Utilise Outlet pour permettre les routes imbriquées
+ */
+const PublicRoute = () => {
   const isAuthenticated = useStore((state) => state.isAuthenticated);
   
-  return !isAuthenticated ? <>{children}</> : <Navigate to="/notes" replace />;
+  return !isAuthenticated ? <Outlet /> : <Navigate to="/notes" replace />;
 };
 
-// Configuration du router
+/**
+ * Configuration du router avec routes imbriquées (nested routes)
+ * 
+ * Structure :
+ * - Routes publiques (sans layout) : /, /login, /register, /p/:url_token
+ * - Routes privées (avec MainLayout) : /notes, /notes/:id
+ */
 export const router = createBrowserRouter([
+  // ===== ROUTES PUBLIQUES (sans layout) =====
   {
     path: '/',
     element: <HomePage />,
   },
   {
-    path: '/login',
-    element: (
-      <PublicRoute>
-        <LoginPage />
-      </PublicRoute>
-    ),
+    element: <PublicRoute />, // Route wrapper pour redirection
+    children: [
+      {
+        path: '/login',
+        element: <LoginPage />,
+      },
+      {
+        path: '/register',
+        element: <RegisterPage />,
+      },
+    ],
   },
   {
-    path: '/register',
-    element: (
-      <PublicRoute>
-        <RegisterPage />
-      </PublicRoute>
-    ),
+    path: '/p/:url_token',
+    element: <PublicNoteViewPage />,
   },
+
+  // ===== ROUTES PRIVÉES (avec MainLayout) - Routes imbriquées =====
   {
-    path: '/notes',
-    element: (
-      <PrivateRoute>
-        <NotesPage />
-      </PrivateRoute>
-    ),
+    element: <PrivateRoute />, // Protection auth
+    children: [
+      {
+        element: <MainLayout />, // Layout parent avec Header + Outlet
+        children: [
+          {
+            path: '/notes',
+            element: <NotesListPage />,
+          },
+          {
+            path: '/notes/:id',
+            element: <NoteEditPage />,
+          },
+        ],
+      },
+    ],
   },
+
+  // ===== ROUTE 404 =====
   {
     path: '*',
     element: <Navigate to="/" replace />,
