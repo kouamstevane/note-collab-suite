@@ -16,12 +16,29 @@ import NoteEditPage from '../pages/NoteEditPage.tsx';
 
 /**
  * PrivateRoute - Protège les routes qui nécessitent une authentification
+ * 
+ * Sécurité multi-niveaux :
+ * 1. Vérifie l'état isAuthenticated du store Zustand
+ * 2. Vérifie la présence du token dans localStorage
+ * 3. Si l'une des vérifications échoue, redirige vers /login
+ * 
  * Utilise Outlet pour permettre les routes imbriquées
  */
 const PrivateRoute = () => {
   const isAuthenticated = useStore((state) => state.isAuthenticated);
+  const token = localStorage.getItem('token');
   
-  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
+  // Double vérification : état du store ET présence du token
+  const isAuthorized = isAuthenticated && token;
+  
+  if (!isAuthorized) {
+    // Si pas authentifié, nettoyer le store et rediriger
+    const logout = useStore.getState().logout;
+    logout();
+    return <Navigate to="/login" replace />;
+  }
+  
+  return <Outlet />;
 };
 
 /**
