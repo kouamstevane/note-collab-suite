@@ -94,6 +94,10 @@ export const router = createBrowserRouter([
             element: <NotesListPage />,
           },
           {
+            path: '/notes/new',
+            element: <NoteEditPage />,
+          },
+          {
             path: '/notes/:id',
             element: <NoteEditPage />,
           },

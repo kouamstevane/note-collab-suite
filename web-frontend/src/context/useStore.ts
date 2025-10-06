@@ -90,10 +90,17 @@ export const useStore = create<AppState>((set) => ({
       const { authService } = await import('../services/auth.service');
       const user = await authService.getCurrentUser();
       set({ user, isAuthenticated: true, token });
-    } catch (error) {
-      // Token invalide ou expiré
-      localStorage.removeItem('token');
-      set({ user: null, token: null, isAuthenticated: false });
+    } catch (error: any) {
+      // Ne supprimer le token que si on est sûr qu'il est invalide (401)
+      // Si c'est une autre erreur (réseau, serveur indisponible, etc.), garder le token
+      if (error.response?.status === 401) {
+        localStorage.removeItem('token');
+        set({ user: null, token: null, isAuthenticated: false });
+      } else {
+        // Garder le token et l'état actuel si erreur réseau
+        console.warn('Erreur lors de la récupération du profil utilisateur:', error);
+        set({ isAuthenticated: true }); // Garder l'état authentifié même si requête échoue
+      }
     } finally {
       set({ isLoading: false });
     }
