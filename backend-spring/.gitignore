@@ -13,6 +13,13 @@ target/
 .springBeans
 .sts4-cache
 
+
+TEST_GUIDE.md
+test-data-setup.md
+postman_collection.json
+postman_collection_notes.json
+
+
 ### IntelliJ IDEA ###
 .idea
 *.iws

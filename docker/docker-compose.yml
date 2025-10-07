@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  # Service PostgreSQL - Base de données
+  db:
+    image: postgres:16-alpine
+    container_name: notecollab-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: notes_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - notecollab-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Service API Spring Boot
+  api:
+    build:
+      context: ../backend-spring
+      dockerfile: Dockerfile
+    container_name: notecollab-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Configuration Database
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/notes_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: admin
+      # Configuration JPA
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: "true"
+      # Configuration JWT
+      JWT_SECRET: VotreCleSecreteTresTresLongueEtComplexePourLeJWT2024
+      JWT_EXPIRATION: 86400000
+    ports:
+      - "8080:8080"
+    networks:
+      - notecollab-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  # Service Frontend React + Nginx
+  web:
+    build:
+      context: ../web-frontend
+      dockerfile: Dockerfile
+    container_name: notecollab-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8081:80"
+    networks:
+      - notecollab-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+# Volumes persistants
+volumes:
+  postgres_data:
+    driver: local
+
+# Réseau dédié
+networks:
+  notecollab-network:
+    driver: bridge

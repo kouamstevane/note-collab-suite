@@ -8,6 +8,9 @@ import com.cbxgroup.notecollab.entity.Visibility;
 import com.cbxgroup.notecollab.exception.ForbiddenException;
 import com.cbxgroup.notecollab.exception.ResourceNotFoundException;
 import com.cbxgroup.notecollab.repository.NoteRepository;
+import com.cbxgroup.notecollab.repository.ShareRepository;
+import com.cbxgroup.notecollab.repository.PublicLinkRepository;
+import com.cbxgroup.notecollab.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -59,6 +63,18 @@ class NoteServiceTest {
      */
     @Mock
     private NoteRepository noteRepository;
+
+    @Mock
+    private ShareRepository shareRepository;
+
+    @Mock
+    private PublicLinkRepository publicLinkRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private TagService tagService;
 
     /**
      * Le service à tester.
@@ -142,6 +158,7 @@ class NoteServiceTest {
         // Quand save() est appelé avec n'importe quelle Note,
         // retourner savedNote
         when(noteRepository.save(any(Note.class))).thenReturn(savedNote);
+        when(tagService.getNoteTags(any(Note.class))).thenReturn(Collections.emptyList());
 
         // ACT : Appeler la méthode à tester
         NoteDto result = noteService.createNote(createNoteDto, testUser);
@@ -165,6 +182,7 @@ class NoteServiceTest {
     void getNoteById_ShouldReturnNote_WhenUserIsOwner() {
         // ARRANGE
         when(noteRepository.findById(1L)).thenReturn(Optional.of(testNote));
+        when(tagService.getNoteTags(any(Note.class))).thenReturn(Collections.emptyList());
 
         // ACT
         NoteDto result = noteService.getNoteById(1L, testUser);
@@ -213,6 +231,8 @@ class NoteServiceTest {
     void getNoteById_ShouldThrowForbiddenException_WhenUserIsNotOwner() {
         // ARRANGE
         when(noteRepository.findById(1L)).thenReturn(Optional.of(testNote));
+        when(shareRepository.findByNoteAndSharedWithUser(testNote, otherUser))
+                .thenReturn(Optional.empty());
 
         // ACT & ASSERT
         // otherUser tente d'accéder à testNote (qui appartient à testUser)

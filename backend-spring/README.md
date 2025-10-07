@@ -55,12 +55,6 @@ mvn spring-boot:run
 
 L'API sera accessible sur : **http://localhost:8080**
 
-## 📚 Documentation API
-
-Une fois l'application démarrée, la documentation Swagger est disponible à :
-
-- **Swagger UI** : http://localhost:8080/swagger-ui.html
-- **API Docs JSON** : http://localhost:8080/api-docs
 
 ## 🏗️ Structure du projet
 
@@ -69,19 +63,22 @@ backend-spring/
 ├── src/
 │   ├── main/
 │   │   ├── java/com/cbxgroup/notecollab/
-│   │   │   ├── config/          # Configurations (Security, JWT, etc.)
-│   │   │   ├── controller/      # Controllers REST
+│   │   │   ├── config/          # Configurations (Security, JWT, Swagger)
+│   │   │   ├── controller/      # Controllers REST (API endpoints)
 │   │   │   ├── dto/             # Data Transfer Objects
-│   │   │   ├── entity/          # Entités JPA
-│   │   │   ├── exception/       # Gestion des exceptions
-│   │   │   ├── mapper/          # Mappers MapStruct
-│   │   │   ├── repository/      # Repositories JPA
-│   │   │   ├── security/        # JWT, filters, etc.
-│   │   │   ├── service/         # Services métier
+│   │   │   ├── entity/          # Entités JPA (modèles de données)
+│   │   │   ├── exception/       # Gestion des exceptions personnalisées
+│   │   │   ├── repository/      # Repositories JPA (accès BDD)
+│   │   │   ├── security/        # JWT, filters, UserDetailsService
+│   │   │   ├── service/         # Services métier (logique applicative)
+│   │   │   ├── specification/   # Spécifications JPA (requêtes dynamiques)
 │   │   │   └── NoteCollabSuiteApplication.java
 │   │   └── resources/
 │   │       └── application.properties
 │   └── test/                    # Tests unitaires et d'intégration
+│       └── java/com/cbxgroup/notecollab/
+│           ├── controller/      # Tests des controllers
+│           └── service/         # Tests des services
 └── pom.xml
 ```
 

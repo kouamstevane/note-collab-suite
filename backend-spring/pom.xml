@@ -49,6 +49,12 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Spring Boot Actuator - Monitoring et healthcheck -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
         <!-- H2 Database - Base de données en mémoire pour les tests -->
         <dependency>
             <groupId>com.h2database</groupId>

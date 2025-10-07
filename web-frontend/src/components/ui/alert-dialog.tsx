@@ -40,7 +40,7 @@ interface AlertDialogActionProps {
   className?: string;
 }
 
-const AlertDialog: React.FC<AlertDialogProps> = ({ open, onOpenChange, children }) => {
+const AlertDialog: React.FC<AlertDialogProps> = ({ open, onOpenChange: _onOpenChange, children }) => {
   if (!open) return null;
 
   return (

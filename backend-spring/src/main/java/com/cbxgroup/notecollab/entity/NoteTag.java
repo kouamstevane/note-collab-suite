@@ -70,7 +70,6 @@ public class NoteTag {
     // @ManyToOne
     // private User addedBy;
 }
-
 /**
  * Classe représentant la clé primaire composite de NoteTag.
  * Nécessaire pour @IdClass.
@@ -82,4 +81,5 @@ class NoteTagId implements Serializable {
     private Long note;  // Correspond à l'id de Note
     private Long tag;   // Correspond à l'id de Tag
 }
+
 

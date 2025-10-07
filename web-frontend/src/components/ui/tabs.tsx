@@ -41,7 +41,7 @@ export const TabsList: React.FC<TabsListProps> = ({ children, className }) => {
   );
 };
 
-export const TabsTrigger: React.FC<TabsTriggerProps> = ({ value, children, className }) => {
+export const TabsTrigger: React.FC<TabsTriggerProps> = ({ value: _value, children, className }) => {
   return (
     <button
       className={cn(
