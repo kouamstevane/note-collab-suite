@@ -3,12 +3,13 @@ package com.cbxgroup.notecollab.service;
 import com.cbxgroup.notecollab.dto.CreateNoteDto;
 import com.cbxgroup.notecollab.dto.NoteDto;
 import com.cbxgroup.notecollab.dto.UpdateNoteDto;
-import com.cbxgroup.notecollab.entity.Note;
-import com.cbxgroup.notecollab.entity.User;
-import com.cbxgroup.notecollab.entity.Visibility;
+import com.cbxgroup.notecollab.entity.*;
 import com.cbxgroup.notecollab.exception.ForbiddenException;
 import com.cbxgroup.notecollab.exception.ResourceNotFoundException;
 import com.cbxgroup.notecollab.repository.NoteRepository;
+import com.cbxgroup.notecollab.repository.ShareRepository;
+import com.cbxgroup.notecollab.repository.PublicLinkRepository;
+import com.cbxgroup.notecollab.repository.UserRepository;
 import com.cbxgroup.notecollab.specification.NoteSpecification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -32,6 +34,9 @@ import java.util.stream.Collectors;
 public class NoteService {
 
     private final NoteRepository noteRepository;
+    private final ShareRepository shareRepository;
+    private final PublicLinkRepository publicLinkRepository;
+    private final UserRepository userRepository;
 
     /**
      * Crée une nouvelle note pour l'utilisateur authentifié.
@@ -72,20 +77,22 @@ public class NoteService {
      * 
      * PROCESSUS :
      * 1. Charge la note depuis la base de données
-     * 2. VÉRIFIE que la note appartient à l'utilisateur authentifié
+     * 2. VÉRIFIE que l'utilisateur a accès (propriétaire OU partage)
      * 3. Si OK, retourne le DTO
      * 
      * SÉCURITÉ :
-     * ✅ Vérification de propriété : OBLIGATOIRE
+     * ✅ Vérification d'accès : OBLIGATOIRE
      * 
      * RÈGLE DE SÉCURITÉ :
-     * Un utilisateur ne peut accéder QU'À SES PROPRES notes.
+     * Un utilisateur peut accéder à une note si :
+     * - Il en est le propriétaire OU
+     * - La note a été partagée avec lui
      * 
      * @param id L'ID de la note
      * @param currentUser L'utilisateur authentifié
      * @return NoteDto La note
      * @throws ResourceNotFoundException Si la note n'existe pas
-     * @throws ForbiddenException Si la note n'appartient pas à l'utilisateur
+     * @throws ForbiddenException Si l'utilisateur n'a pas accès
      */
     @Transactional(readOnly = true)
     public NoteDto getNoteById(Long id, User currentUser) {
@@ -95,8 +102,8 @@ public class NoteService {
                         "Note non trouvée avec l'ID : " + id
                 ));
 
-        // 2. ✅ VÉRIFICATION DE PROPRIÉTÉ (SÉCURITÉ)
-        checkOwnership(note, currentUser);
+        // 2. ✅ VÉRIFICATION D'ACCÈS (PROPRIÉTÉ OU PARTAGE)
+        checkAccess(note, currentUser);
 
         // 3. CONVERSION ET RETOUR
         return convertToDto(note);
@@ -295,6 +302,159 @@ public class NoteService {
     }
 
     /**
+     * Partage une note avec un utilisateur.
+     */
+    @Transactional
+    public void shareNote(Long noteId, String email, Permission permission, User currentUser) {
+        // 1. Charger la note et vérifier la propriété
+        Note note = noteRepository.findById(noteId)
+                .orElseThrow(() -> new ResourceNotFoundException("Note non trouvée avec l'ID : " + noteId));
+        checkOwnership(note, currentUser);
+
+        // 2. Trouver l'utilisateur destinataire
+        User sharedWithUser = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur non trouvé : " + email));
+
+        // 3. Vérifier qu'on ne partage pas avec soi-même
+        if (sharedWithUser.getId().equals(currentUser.getId())) {
+            throw new IllegalArgumentException("Vous ne pouvez pas partager une note avec vous-même");
+        }
+
+        // 4. Vérifier si le partage existe déjà
+        if (shareRepository.findByNoteAndSharedWithUser(note, sharedWithUser).isPresent()) {
+            throw new IllegalArgumentException("Cette note est déjà partagée avec cet utilisateur");
+        }
+
+        // 5. Créer le partage
+        Share share = new Share();
+        share.setNote(note);
+        share.setSharedWithUser(sharedWithUser);
+        share.setPermission(permission);
+        shareRepository.save(share);
+
+        // 6. Mettre à jour la visibilité
+        if (note.getVisibility() == Visibility.PRIVATE) {
+            note.setVisibility(Visibility.SHARED);
+            noteRepository.save(note);
+        }
+    }
+
+    /**
+     * Révoque un partage.
+     */
+    @Transactional
+    public void revokeShare(Long noteId, String email, User currentUser) {
+        // 1. Charger la note et vérifier la propriété
+        Note note = noteRepository.findById(noteId)
+                .orElseThrow(() -> new ResourceNotFoundException("Note non trouvée avec l'ID : " + noteId));
+        checkOwnership(note, currentUser);
+
+        // 2. Trouver l'utilisateur
+        User sharedWithUser = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur non trouvé : " + email));
+
+        // 3. Supprimer le partage
+        shareRepository.deleteByNoteAndSharedWithUser(note, sharedWithUser);
+    }
+
+    /**
+     * Génère un lien public pour une note.
+     */
+    @Transactional
+    public PublicLink generatePublicLink(Long noteId, User currentUser) {
+        // 1. Charger la note et vérifier la propriété
+        Note note = noteRepository.findById(noteId)
+                .orElseThrow(() -> new ResourceNotFoundException("Note non trouvée avec l'ID : " + noteId));
+        checkOwnership(note, currentUser);
+
+        // 2. Vérifier si un lien existe déjà
+        return publicLinkRepository.findByNote(note).orElseGet(() -> {
+            // 3. Créer un nouveau lien
+            PublicLink publicLink = new PublicLink();
+            publicLink.setNote(note);
+            publicLink.setUrlToken(UUID.randomUUID().toString());
+            publicLink.setExpiresAt(null);
+            PublicLink saved = publicLinkRepository.save(publicLink);
+
+            // 4. Mettre à jour la visibilité
+            note.setVisibility(Visibility.PUBLIC);
+            noteRepository.save(note);
+
+            return saved;
+        });
+    }
+
+    /**
+     * Révoque le lien public d'une note.
+     */
+    @Transactional
+    public void revokePublicLink(Long noteId, User currentUser) {
+        // 1. Charger la note et vérifier la propriété
+        Note note = noteRepository.findById(noteId)
+                .orElseThrow(() -> new ResourceNotFoundException("Note non trouvée avec l'ID : " + noteId));
+        checkOwnership(note, currentUser);
+
+        // 2. Supprimer le lien public
+        publicLinkRepository.deleteByNote(note);
+    }
+
+    /**
+     * Récupère une note publique par son token URL.
+     */
+    @Transactional(readOnly = true)
+    public NoteDto getPublicNoteByToken(String urlToken) {
+        // 1. Trouver le lien public
+        PublicLink publicLink = publicLinkRepository.findByUrlToken(urlToken)
+                .orElseThrow(() -> new ResourceNotFoundException("Lien public non trouvé ou expiré"));
+
+        // 2. Vérifier si le lien est encore valide
+        if (!publicLink.isValid()) {
+            throw new ResourceNotFoundException("Ce lien public a expiré");
+        }
+
+        // 3. Retourner la note
+        return convertToDto(publicLink.getNote());
+    }
+
+    /**
+     * Récupère toutes les notes partagées avec l'utilisateur authentifié.
+     */
+    @Transactional(readOnly = true)
+    public List<NoteDto> getSharedWithMeNotes(User currentUser) {
+        List<Share> shares = shareRepository.findBySharedWithUser(currentUser);
+        return shares.stream()
+                .map(share -> convertToDto(share.getNote()))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Récupère la liste des emails avec qui une note est partagée.
+     */
+    @Transactional(readOnly = true)
+    public List<String> getSharedUsers(Long noteId, User currentUser) {
+        Note note = noteRepository.findById(noteId)
+                .orElseThrow(() -> new ResourceNotFoundException("Note non trouvée avec l'ID : " + noteId));
+        checkOwnership(note, currentUser);
+
+        List<Share> shares = shareRepository.findByNote(note);
+        return shares.stream()
+                .map(share -> share.getSharedWithUser().getEmail())
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Récupère le lien public d'une note (s'il existe).
+     */
+    @Transactional(readOnly = true)
+    public PublicLink getPublicLinkIfExists(Long noteId, User currentUser) {
+        Note note = noteRepository.findById(noteId)
+                .orElseThrow(() -> new ResourceNotFoundException("Note non trouvée avec l'ID : " + noteId));
+        checkOwnership(note, currentUser);
+
+        return publicLinkRepository.findByNote(note).orElse(null);
+    }
+
+    /**
      * ✅ MÉTHODE DE VÉRIFICATION DE PROPRIÉTÉ (SÉCURITÉ).
      * 
      * RÔLE CRITIQUE :
@@ -325,6 +485,45 @@ public class NoteService {
      */
     private void checkOwnership(Note note, User currentUser) {
         if (!note.getOwner().getId().equals(currentUser.getId())) {
+            throw new ForbiddenException(
+                    "Vous n'êtes pas autorisé à accéder à cette note"
+            );
+        }
+    }
+
+    /**
+     * ✅ MÉTHODE DE VÉRIFICATION D'ACCÈS (SÉCURITÉ).
+     * 
+     * RÔLE :
+     * Vérifie si l'utilisateur a accès à une note, soit :
+     * 1. Il en est le propriétaire OU
+     * 2. La note a été partagée avec lui
+     * 
+     * PROCESSUS :
+     * 1. Vérifie si l'utilisateur est le propriétaire → OK
+     * 2. Sinon, vérifie s'il existe un partage avec cet utilisateur → OK
+     * 3. Sinon → 403 Forbidden
+     * 
+     * USAGE :
+     * - Pour la consultation des notes (lecture)
+     * - Permet l'accès aux notes partagées
+     * 
+     * @param note La note à vérifier
+     * @param currentUser L'utilisateur authentifié
+     * @throws ForbiddenException Si l'utilisateur n'a pas accès
+     */
+    private void checkAccess(Note note, User currentUser) {
+        // 1. Si c'est le propriétaire, accès OK
+        if (note.getOwner().getId().equals(currentUser.getId())) {
+            return;
+        }
+
+        // 2. Sinon, vérifier si la note est partagée avec lui
+        boolean hasSharedAccess = shareRepository
+                .findByNoteAndSharedWithUser(note, currentUser)
+                .isPresent();
+
+        if (!hasSharedAccess) {
             throw new ForbiddenException(
                     "Vous n'êtes pas autorisé à accéder à cette note"
             );

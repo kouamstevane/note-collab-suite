@@ -101,6 +101,7 @@ public class SecurityConfig {
                         // Endpoints publics (pas d'authentification requise)
                         .requestMatchers(
                                 "/api/v1/auth/**",           // Inscription, connexion
+                                "/api/v1/p/**",              // Accès public aux notes
                                 "/swagger-ui/**",            // Documentation Swagger
                                 "/v3/api-docs/**",           // OpenAPI
                                 "/swagger-ui.html",

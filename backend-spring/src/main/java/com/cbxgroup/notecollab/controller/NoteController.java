@@ -3,6 +3,8 @@ package com.cbxgroup.notecollab.controller;
 import com.cbxgroup.notecollab.dto.CreateNoteDto;
 import com.cbxgroup.notecollab.dto.NoteDto;
 import com.cbxgroup.notecollab.dto.UpdateNoteDto;
+import com.cbxgroup.notecollab.entity.Permission;
+import com.cbxgroup.notecollab.entity.PublicLink;
 import com.cbxgroup.notecollab.entity.User;
 import com.cbxgroup.notecollab.entity.Visibility;
 import com.cbxgroup.notecollab.service.NoteService;
@@ -15,6 +17,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -24,6 +29,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * Contrôleur REST pour la gestion des notes.
@@ -390,5 +397,134 @@ public class NoteController {
     ) {
         noteService.deleteNote(id, currentUser);
         return ResponseEntity.noContent().build();
+    }
+
+    // ============================================================
+    // ENDPOINTS DE PARTAGE
+    // ============================================================
+
+    /**
+     * Partage une note avec un utilisateur.
+     */
+    @PostMapping("/{id}/share")
+    @Operation(summary = "Partager une note avec un utilisateur")
+    public ResponseEntity<Void> shareNote(
+            @PathVariable Long id,
+            @RequestBody ShareRequest request,
+            @Parameter(hidden = true) @AuthenticationPrincipal User currentUser
+    ) {
+        noteService.shareNote(id, request.getEmail(), request.getPermission(), currentUser);
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Révoque un partage avec un utilisateur.
+     */
+    @DeleteMapping("/{id}/share")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Révoquer un partage")
+    public ResponseEntity<Void> revokeShare(
+            @PathVariable Long id,
+            @RequestBody RevokeShareRequest request,
+            @Parameter(hidden = true) @AuthenticationPrincipal User currentUser
+    ) {
+        noteService.revokeShare(id, request.getEmail(), currentUser);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Récupère la liste des utilisateurs avec qui une note est partagée.
+     */
+    @GetMapping("/{id}/shared-users")
+    @Operation(summary = "Récupérer la liste des utilisateurs partagés")
+    public ResponseEntity<List<String>> getSharedUsers(
+            @PathVariable Long id,
+            @Parameter(hidden = true) @AuthenticationPrincipal User currentUser
+    ) {
+        List<String> sharedUsers = noteService.getSharedUsers(id, currentUser);
+        return ResponseEntity.ok(sharedUsers);
+    }
+
+    /**
+     * Récupère toutes les notes partagées avec l'utilisateur authentifié.
+     */
+    @GetMapping("/shared-with-me")
+    @Operation(summary = "Récupérer les notes partagées avec moi")
+    public ResponseEntity<List<NoteDto>> getSharedWithMeNotes(
+            @Parameter(hidden = true) @AuthenticationPrincipal User currentUser
+    ) {
+        List<NoteDto> sharedNotes = noteService.getSharedWithMeNotes(currentUser);
+        return ResponseEntity.ok(sharedNotes);
+    }
+
+    /**
+     * Génère un lien public pour une note.
+     */
+    @PostMapping("/{id}/public-link")
+    @Operation(summary = "Générer un lien public")
+    public ResponseEntity<PublicLinkResponse> generatePublicLink(
+            @PathVariable Long id,
+            @Parameter(hidden = true) @AuthenticationPrincipal User currentUser
+    ) {
+        PublicLink publicLink = noteService.generatePublicLink(id, currentUser);
+        String url = "http://localhost:3000/p/" + publicLink.getUrlToken();
+        return ResponseEntity.ok(new PublicLinkResponse(url));
+    }
+
+    /**
+     * Récupère le lien public d'une note (s'il existe).
+     */
+    @GetMapping("/{id}/public-link")
+    @Operation(summary = "Récupérer le lien public")
+    public ResponseEntity<PublicLinkResponse> getPublicLink(
+            @PathVariable Long id,
+            @Parameter(hidden = true) @AuthenticationPrincipal User currentUser
+    ) {
+        PublicLink publicLink = noteService.getPublicLinkIfExists(id, currentUser);
+        if (publicLink == null) {
+            return ResponseEntity.notFound().build();
+        }
+        String url = "http://localhost:3000/p/" + publicLink.getUrlToken();
+        return ResponseEntity.ok(new PublicLinkResponse(url));
+    }
+
+    /**
+     * Révoque le lien public d'une note.
+     */
+    @DeleteMapping("/{id}/public-link")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Révoquer le lien public")
+    public ResponseEntity<Void> revokePublicLink(
+            @PathVariable Long id,
+            @Parameter(hidden = true) @AuthenticationPrincipal User currentUser
+    ) {
+        noteService.revokePublicLink(id, currentUser);
+        return ResponseEntity.noContent().build();
+    }
+
+    // ============================================================
+    // CLASSES DTO POUR LES REQUÊTES
+    // ============================================================
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ShareRequest {
+        private String email;
+        private Permission permission;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class RevokeShareRequest {
+        private String email;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PublicLinkResponse {
+        private String url;
     }
 }
