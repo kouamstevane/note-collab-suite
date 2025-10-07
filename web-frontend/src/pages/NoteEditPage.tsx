@@ -6,6 +6,7 @@ import { notesService } from '../services/notes.service';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { TagInput } from '../components/TagInput';
 import { ArrowLeft, Save, Eye, Edit3, Loader2, Share2, Copy, Trash2 } from 'lucide-react';
 
 const NoteEditPage = () => {
@@ -24,6 +25,7 @@ const NoteEditPage = () => {
   const [publicLink, setPublicLink] = useState('');
   const [sharing, setSharing] = useState(false);
   const [sharedWith, setSharedWith] = useState<string[]>([]); // Liste des emails partagés
+  const [tags, setTags] = useState<string[]>([]); // Tags de la note
   const isEdit = !!id && id !== 'new';
   const noteId = isEdit ? parseInt(id) : null;
 
@@ -45,6 +47,7 @@ const NoteEditPage = () => {
       setTitle(noteData.title);
       setContentMd(noteData.contentMd);
       setVisibility(noteData.visibility);
+      setTags(noteData.tags.map(tag => tag.label));
 
       // Charger les utilisateurs partagés
       try {
@@ -110,6 +113,7 @@ const NoteEditPage = () => {
       const noteData = {
         title: title.trim(),
         contentMd: contentMd.trim(),
+        tagLabels: tags,
       };
 
       if (isEdit) {
@@ -315,6 +319,20 @@ const NoteEditPage = () => {
               maxLength={255}
             />
           {/* </div> */}
+        </CardContent>
+      </Card>
+
+      {/* Tags */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Tags</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <TagInput
+            selectedTags={tags}
+            onChange={setTags}
+            disabled={saving}
+          />
         </CardContent>
       </Card>
 

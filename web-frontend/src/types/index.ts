@@ -22,6 +22,13 @@ export interface RegisterData {
   password: string;
 }
 
+// Types pour les tags
+export interface Tag {
+  id: number;
+  label: string;
+  usageCount?: number;
+}
+
 // Types pour les notes
 export interface Note {
   id: number;
@@ -31,6 +38,7 @@ export interface Note {
   visibility: 'PRIVATE' | 'SHARED' | 'PUBLIC';
   createdAt: string;
   updatedAt: string;
+  tags: Tag[];
   // Deprecated - utiliser visibility à la place
   shared?: boolean;
 }
@@ -38,11 +46,13 @@ export interface Note {
 export interface CreateNoteDto {
   title: string;
   contentMd: string;
+  tagLabels?: string[];
 }
 
 export interface UpdateNoteDto {
   title?: string;
   contentMd?: string;
+  tagLabels?: string[];
 }
 
 // Types pour les collaborations

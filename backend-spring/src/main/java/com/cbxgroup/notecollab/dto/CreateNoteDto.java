@@ -9,6 +9,9 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * DTO pour la création d'une nouvelle note.
  * 
@@ -16,6 +19,7 @@ import lombok.NoArgsConstructor;
  * - Titre : obligatoire, minimum 3 caractères
  * - Contenu : optionnel, maximum 50 000 caractères
  * - Visibilité : obligatoire, valeur par défaut PRIVATE
+ * - Tags : optionnel, liste de labels de tags
  */
 @Data
 @NoArgsConstructor
@@ -56,4 +60,11 @@ public class CreateNoteDto {
     @NotNull(message = "La visibilité est obligatoire")
     @Builder.Default
     private Visibility visibility = Visibility.PRIVATE;
+    
+    /**
+     * Liste des labels de tags à associer à la note.
+     * Si un tag n'existe pas, il sera créé automatiquement.
+     */
+    @Builder.Default
+    private List<String> tagLabels = new ArrayList<>();
 }

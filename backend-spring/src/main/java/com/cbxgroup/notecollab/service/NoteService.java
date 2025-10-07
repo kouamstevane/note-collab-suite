@@ -37,6 +37,7 @@ public class NoteService {
     private final ShareRepository shareRepository;
     private final PublicLinkRepository publicLinkRepository;
     private final UserRepository userRepository;
+    private final TagService tagService;
 
     /**
      * Crée une nouvelle note pour l'utilisateur authentifié.
@@ -68,7 +69,12 @@ public class NoteService {
         // 2. SAUVEGARDE EN BASE DE DONNÉES
         Note savedNote = noteRepository.save(note);
 
-        // 3. CONVERSION EN DTO
+        // 3. AJOUT DES TAGS
+        if (createDto.getTagLabels() != null && !createDto.getTagLabels().isEmpty()) {
+            tagService.setNoteTags(savedNote, createDto.getTagLabels());
+        }
+
+        // 4. CONVERSION EN DTO
         return convertToDto(savedNote);
     }
 
@@ -261,6 +267,9 @@ public class NoteService {
         }
         if (updateDto.getVisibility() != null) {
             note.setVisibility(updateDto.getVisibility());
+        }
+        if (updateDto.getTagLabels() != null) {
+            tagService.setNoteTags(note, updateDto.getTagLabels());
         }
 
         // 4. SAUVEGARDE (updatedAt est mis à jour automatiquement)
@@ -550,6 +559,7 @@ public class NoteService {
                 .ownerEmail(note.getOwner().getEmail())
                 .createdAt(note.getCreatedAt())
                 .updatedAt(note.getUpdatedAt())
+                .tags(tagService.getNoteTags(note))
                 .build();
     }
 }

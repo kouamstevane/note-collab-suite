@@ -7,6 +7,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
  * DTO pour la mise à jour d'une note existante.
  * 
@@ -39,4 +41,11 @@ public class UpdateNoteDto {
      * Nouvelle visibilité (optionnel).
      */
     private Visibility visibility;
+    
+    /**
+     * Nouveaux tags (optionnel).
+     * Si fourni, remplace complètement la liste des tags existants.
+     * Si null, les tags ne sont pas modifiés.
+     */
+    private List<String> tagLabels;
 }

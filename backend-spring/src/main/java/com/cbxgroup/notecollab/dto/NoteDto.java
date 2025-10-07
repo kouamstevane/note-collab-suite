@@ -7,6 +7,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * DTO pour la réponse contenant les informations d'une note.
@@ -60,4 +62,10 @@ public class NoteDto {
      * Date de dernière modification.
      */
     private LocalDateTime updatedAt;
+    
+    /**
+     * Liste des tags associés à cette note.
+     */
+    @Builder.Default
+    private List<TagDto> tags = new ArrayList<>();
 }
