@@ -19,6 +19,32 @@
 *.tar.gz
 *.rar
 
+# Documentation files (not tracked)
+RESUME_INSTALLATION.md
+TROUBLESHOOTING_PARTAGE.md
+README_PARTAGE.md
+QUICKSTART.md
+INSTALLATION_COMPLETE.md
+GUIDE_TEST_RAPIDE.md
+DOCKER_GUIDE.md
+
+# Documentation files web-frontend
+web-frontend/AUTH_TEST_GUIDE.md
+web-frontend/AUTHENTICATION_SUMMARY.md
+web-frontend/README-FRONTEND.md
+web-frontend/ROUTING_GUIDE.md
+web-frontend/SECURITY_GUIDE.md
+web-frontend/SECURITY_IMPLEMENTATION.md
+web-frontend/SECURITY_TEST_GUIDE.md
+web-frontend/NOTES_LIST_PAGE_GUIDE.md
+web-frontend/src/components/ui/CONFIRMATION_DIALOG_README.md
+
+# Backend documentation files
+backend-spring/TEST_GUIDE.md
+backend-spring/test-data-setup.md
+backend-spring/postman_collection.json
+backend-spring/postman_collection_notes.json
+
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
